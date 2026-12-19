@@ -69,7 +69,7 @@ export function Chat({ nurseId, as }: { nurseId: string; as: 'nurse' | 'facility
 }
 export function Threads({ as }: { as: 'nurse' | 'facility' }) {
   const { db, open } = useApp()
-  const ids = [...new Set(db.offers.filter(o => as === 'facility' || o.nurseId === db.meId).map(o => o.nurseId))]
+  const ids = [...new Set(db.offers.filter(o => !o.place && (as === 'facility' || o.nurseId === db.meId)).map(o => o.nurseId))]
   return <div className="p-5"><h1 className="text-2xl mb-4">Messages</h1>{ids.length ? ids.map(id => {
     const n = db.nurses.find(x => x.id === id)!, last = db.msgs.filter(m => m.nurseId === id).at(-1)
     return <button key={id} onClick={() => open({ type: 'chat', id })} className="w-full text-left flex gap-3 items-center py-3 border-b border-line"><Avatar n={as === 'nurse' ? { name: FACILITY.name } : n} /><span className="min-w-0 flex-1"><b className="block truncate">{as === 'nurse' ? FACILITY.name : n.name}</b><span className="block truncate text-soft text-[15px]">{last?.text ?? 'No messages yet'}</span></span></button>

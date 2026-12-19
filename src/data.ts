@@ -2,6 +2,13 @@ import type { Cred, DB, Need, Nurse, Offer, Review, Role, Window } from './types
 import { day } from './util.ts'
 
 export const FACILITY = { name: 'Cedar Grove Skilled Nursing', short: 'Cedar Grove', city: 'Phoenix, AZ', kind: 'Skilled nursing facility', beds: 124 }
+/** Other facilities that the demo nurse works at. */
+export const PLACES: Record<string, { kind: string; city: string }> = {
+  'Palo Verde Manor': { kind: 'Nursing home', city: 'Glendale, AZ' },
+  'Copper Ridge Rehab': { kind: 'Rehabilitation center', city: 'Phoenix, AZ' },
+  'Saguaro Hospice': { kind: 'Hospice center', city: 'Scottsdale, AZ' },
+}
+export const siteOf = (o: Offer) => ({ ...FACILITY, ...(o.place ? { name: o.place, short: o.place, ...PLACES[o.place] } : {}) })
 export const CITIES: Record<string, number> = { Phoenix: 4, Tempe: 8, Scottsdale: 10, Glendale: 11, Mesa: 14, Chandler: 19, Surprise: 24 }
 export const ONBOARDING = [
   { title: 'Review facility policies', body: 'Read the infection control, medication, and emergency procedures for Cedar Grove.', action: 'I reviewed the policies' },
@@ -81,11 +88,27 @@ export const MAYA_DEMO = {
 }
 export const MAYA_HISTORY = [{ place: 'Mountain View Care Center', role: 'Senior staff RN', years: '2021-2026' }, { place: 'Arroyo Skilled Nursing', role: 'Staff RN', years: '2018-2021' }]
 
+export const MAYA_REVIEWS: Review[] = [
+  rv('Copper Ridge Rehab', 5, 'Maya was early, prepared, and great with new admissions.', 'Last week'),
+  rv('Saguaro Hospice', 5, 'Calm with residents and clear with families.', '3 weeks ago'),
+]
+/** Shifts at other facilities, so that the demo nurse has a past and an upcoming schedule. */
+export const mayaShifts = (): Offer[] => ([
+  ['Palo Verde Manor', 2, E, 50, 'confirmed', 'Long-term care, second floor'],
+  ['Copper Ridge Rehab', 5, D, 52, 'confirmed', 'Post-surgical rehab'],
+  ['Copper Ridge Rehab', -4, D, 52, 'completed', 'Post-surgical rehab'],
+  ['Palo Verde Manor', -9, E, 48, 'completed', 'Long-term care, second floor'],
+  ['Palo Verde Manor', -13, D, 50, 'cancelled', 'Long-term care, second floor'],
+  ['Saguaro Hospice', -19, D, 50, 'completed', 'Inpatient hospice'],
+  ['Copper Ridge Rehab', -26, E, 48, 'completed', 'Post-surgical rehab'],
+] as [string, number, Window, number, Offer['status'], string][]).map(([place, d, w, rate, status, unit], i) => ({ id: 'maya' + i, nurseId: 'me', date: day(d), ...w, rate, unit, note: '', urgent: false, status, steps: 4, place }))
+export const MAYA_DONE = mayaShifts().filter(o => o.status === 'completed').length
+
 /** Demo state for previewing the nurse dashboard: Maya is signed up and has one confirmed shift. */
 export function seedWithShift(): DB {
   const db = seed(), shift = { start: 7, end: 19 }
-  db.nurses.push({ ...MAYA_DEMO, id: 'me', miles: CITIES[MAYA_DEMO.city], skills: ['Medication administration', 'Fall prevention', 'Charting'], availability: { ...avail(D, 1, 3), ...avail(E, 6) }, availableNow: false, status: 'verified', creds: creds('RN', [['ACLS certification', 275]], 540), history: MAYA_HISTORY, reviews: [], shiftsDone: 0 })
-  db.meId = 'me'
+  db.nurses.push({ ...MAYA_DEMO, id: 'me', miles: CITIES[MAYA_DEMO.city], skills: ['Medication administration', 'Fall prevention', 'Charting'], availability: { ...avail(D, 1, 3), ...avail(E, 6) }, availableNow: false, status: 'verified', creds: creds('RN', [['ACLS certification', 275]], 540), history: MAYA_HISTORY, reviews: MAYA_REVIEWS, shiftsDone: MAYA_DONE })
+  db.meId = 'me'; db.offers.push(...mayaShifts())
   const need = db.needs.find(n => n.date === day(3) && n.role === 'RN')!
   need.count++
   db.offers.push({ id: 'preview', nurseId: 'me', date: need.date, ...shift, rate: 50, unit: need.unit, note: '', urgent: false, status: 'confirmed', steps: 4 })

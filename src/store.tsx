@@ -23,7 +23,7 @@ const FIND: Find = { q: '', req: { certs: [] }, savedOnly: false, searched: fals
 
 function useStore() {
   const [db, setDb] = useState<DB>(load)
-  const [persona, setPersonaRaw] = useState<Persona>(() => (sessionStorage.getItem('sb-persona') as Persona) || 'nurse')
+  const [persona, setPersonaRaw] = useState<Persona>(() => sessionStorage.getItem('sb-persona') === 'facility' ? 'facility' : 'nurse')
   const [navs, setNavs] = useState(HOME)
   const [find, setFind] = useState<Find>(FIND)
   const [desktop, setDesktopRaw] = useState(() => sessionStorage.getItem('sb-view') !== 'phone')
@@ -79,7 +79,7 @@ function useStore() {
     cancel: (id: string, by: 'nurse' | 'facility') => update(d => {
       const o = d.offers.find(x => x.id === id)!, was = o.status; o.status = 'cancelled'
       const who = by === 'nurse' ? d.nurses.find(n => n.id === o.nurseId)!.name : FACILITY.name
-      note(d, by === 'nurse' ? 'facility' : o.nurseId, was === 'pending' ? 'Offer withdrawn' : 'Shift canceled', `${who} canceled ${niceDay(o.date)}.`, id)
+      if (!o.place) note(d, by === 'nurse' ? 'facility' : o.nurseId, was === 'pending' ? 'Offer withdrawn' : 'Shift canceled', `${who} canceled ${niceDay(o.date)}.`, id)
       if (was !== 'pending') d.reports.unshift({ id: uid(), kind: 'Cancellation', title: `${who} canceled a shift`, text: `${niceDay(o.date)}, ${o.unit}.`, open: true })
     }),
     complete: (id: string) => update(d => {

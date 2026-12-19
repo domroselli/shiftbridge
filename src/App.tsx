@@ -41,7 +41,8 @@ function useAccounts() {
   return [
     { p: 'nurse' as Persona, who: me ?? { name: 'New nurse', photo: '' }, short: me?.name ?? 'New nurse', sub: me ? `Nurse, ${me.role}` : 'Nurse, not signed up yet', unread: unread(db.meId) },
     { p: 'facility' as Persona, who: { name: FACILITY.name, photo: '' }, short: FACILITY.short, sub: 'Facility', unread: unread('facility') },
-    { p: 'admin' as Persona, who: { name: 'ShiftBridge Operations', photo: '' }, short: 'Operations', sub: 'Administrator', unread: 0 },
+    // Hidden for now. To restore the operations account, uncomment this line and allow 'admin' in store.tsx.
+    // { p: 'admin' as Persona, who: { name: 'ShiftBridge Operations', photo: '' }, short: 'Operations', sub: 'Administrator', unread: 0 },
   ]
 }
 const Count = ({ n }: { n: number }) => <span aria-label={`${n} new`} className="bg-[#D92D20] text-white text-[13px] font-bold min-w-6 h-6 rounded-full grid place-items-center">{n}</span>

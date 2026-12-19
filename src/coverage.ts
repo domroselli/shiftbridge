@@ -12,7 +12,7 @@ export const needFor = (db: DB, o: { nurseId: string; date: string; start: numbe
 
 /** An offer fills a need when the date, hours, and license match. */
 export function cover(db: DB, need: Need): Coverage {
-  const offers = db.offers.filter(o => o.date === need.date && o.start === need.start && o.end === need.end && roleOf(db, o.nurseId) === need.role && [...FILLED, ...AWAITING].includes(o.status))
+  const offers = db.offers.filter(o => !o.place && o.date === need.date && o.start === need.start && o.end === need.end && roleOf(db, o.nurseId) === need.role && [...FILLED, ...AWAITING].includes(o.status))
     .sort((a, b) => Number(AWAITING.includes(a.status)) - Number(AWAITING.includes(b.status)))
   const filled = Math.min(need.count, offers.filter(o => FILLED.includes(o.status)).length)
   const awaiting = Math.min(need.count - filled, offers.filter(o => AWAITING.includes(o.status)).length)

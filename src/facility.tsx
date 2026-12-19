@@ -56,7 +56,7 @@ function Filters({ close }: { close: () => void }) {
 
 export function NurseScreen({ id }: { id: string }) {
   const { db, act, back, open, find, setFind, tab, say } = useApp(), [offer, setOffer] = useState(false), n = db.nurses.find(x => x.id === id)!
-  const m = evaluate(n, find.req, db.offers), contacted = db.offers.some(o => o.nurseId === id), saved = db.saved.includes(id)
+  const m = evaluate(n, find.req, db.offers), contacted = db.offers.some(o => !o.place && o.nurseId === id), saved = db.saved.includes(id)
   const today = find.req.now && !n.availability[day(0)], first = Object.keys(n.availability).filter(d => d >= day(0) && isFree(n, db.offers, d)).sort()[0]
   const d0 = find.req.date ?? (today ? day(0) : first ?? day(1)), w0 = find.req.start !== undefined && find.req.end !== undefined ? { start: find.req.start, end: find.req.end } : n.availability[d0] ?? { start: 7, end: 19 }
   const [date, setDate] = useState(d0), [w, setW] = useState(w0), [rate, setRate] = useState(Math.round(n.rateMin + (n.rateMax - n.rateMin) * 2 / 3)), [note, setNote] = useState('')
@@ -75,7 +75,7 @@ export function NurseScreen({ id }: { id: string }) {
 }
 export function FacilityShifts() {
   const { db, open } = useApp(), [v, set] = useState('up'), g = { pend: ['pending'], up: ['accepted', 'confirmed'], past: ['completed', 'declined', 'cancelled', 'noshow'] }[v]!
-  const l = db.offers.filter(o => g.includes(o.status)).sort((a, b) => a.date.localeCompare(b.date))
+  const l = db.offers.filter(o => !o.place && g.includes(o.status)).sort((a, b) => a.date.localeCompare(b.date))
   return <div className="@container p-5 max-w-[1100px]"><h1 className="text-2xl mb-4">Shifts</h1><Seg v={v} set={set} opts={[['pend', 'Pending'], ['up', 'Upcoming'], ['past', 'Past']]} /><div className="mt-4 grid @3xl:grid-cols-2 @3xl:gap-x-4">{l.map(o => <ShiftRow key={o.id} o={o} who={db.nurses.find(n => n.id === o.nurseId)!} onClick={() => open({ type: 'offer', id: o.id })}>{o.status === 'completed' && !o.reviewed && <p className="text-blue font-semibold mt-2 text-[15px]">Ready for your review</p>}</ShiftRow>)}{!l.length && <Empty title="Nothing here yet">Shifts appear here as their status changes.</Empty>}</div></div>
 }
 export function FacilityOffer({ id }: { id: string }) {

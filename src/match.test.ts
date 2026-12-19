@@ -43,3 +43,11 @@ test('coverage follows offer status and every offer has a need', async () => {
   db.offers.at(-1)!.status = 'cancelled'; assert.deepEqual(t(), a)
   const extra = { ...o, id: 'y', start: 9, end: 17 }; ensureNeed(db, extra, 'n2'); db.offers.push(extra); assert.equal(t().needed, a.needed + 1)
 })
+test('shifts at other facilities stay off the Cedar Grove schedule but keep the nurse booked', async () => {
+  const { coverDays, total, week } = await import('./coverage.ts'), { mayaShifts } = await import('./data.ts')
+  const db = seed(); db.nurses.push(maya())
+  const t = () => total([...coverDays(db, week(0)), ...coverDays(db, week(1))]), a = t()
+  db.offers.push(...mayaShifts()); assert.deepEqual(t(), a)
+  assert.equal(isFree(db.nurses.at(-1)!, db.offers, day(1), 7, 19), true)
+  const n = maya(); n.availability[day(5)] = { start: 7, end: 19 }; assert.equal(isFree(n, db.offers, day(5)), false)
+})

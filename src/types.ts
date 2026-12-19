@@ -10,7 +10,10 @@ export type Nurse = {
   creds: Cred[]; history: { place: string; role: string; years: string }[]; reviews: Review[]; shiftsDone: number
 }
 export type OfferStatus = 'pending' | 'accepted' | 'confirmed' | 'declined' | 'completed' | 'cancelled' | 'noshow'
-export type Offer = { id: string; nurseId: string; date: string; start: number; end: number; rate: number; unit: string; note: string; urgent: boolean; status: OfferStatus; steps: number; reviewed?: boolean }
+export type Offer = { id: string; nurseId: string; date: string; start: number; end: number; rate: number; unit: string; note: string; urgent: boolean; status: OfferStatus; steps: number; reviewed?: boolean
+  /** Set when the shift is at a facility other than the demo account. Cedar Grove never sees these shifts. */
+  place?: string
+}
 export type Msg = { id: string; nurseId: string; from: 'nurse' | 'facility'; text: string; at: number }
 export type Note = { id: string; to: string; title: string; text: string; offerId?: string; read: boolean }
 export type Employer = { id: string; name: string; kind: string; city: string; status: 'verified' | 'pending' | 'suspended' | 'rejected' }

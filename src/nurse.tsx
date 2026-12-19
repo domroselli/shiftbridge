@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { Camera, Check, FileCheck2, LoaderCircle, MessageCircle, Upload, WandSparkles } from 'lucide-react'
 import type { Cred, Nurse, Role, Window } from './types.ts'
-import { CITIES, FACILITY, MAYA_DEMO, MAYA_HISTORY, ONBOARDING } from './data.ts'
+import { CITIES, FACILITY, MAYA_DEMO, MAYA_DONE, MAYA_HISTORY, MAYA_REVIEWS, mayaShifts, siteOf, ONBOARDING } from './data.ts'
 import { useApp } from './store.tsx'
 import { Avatar, Btn, Card, cx, Empty, H, Head, Label, Logo, Pill, Seg, Sheet, ShiftBox, ShiftRow, Slot, StatusTag, Steps, Tag, Toggle, Verified } from './ui.tsx'
 import { Calendar, CredRow, ProfileBody } from './shared.tsx'
@@ -49,9 +49,10 @@ export function SignUp() {
     if (i === 2 && !f.specialties.length) return setErr('Select at least one specialty.')
     if (i === 3) {
       if (!Object.keys(av).length) return setErr('Add at least one available date.')
-      const creds = checked!, ok = creds.every(c => c.status !== 'issue')
+      const creds = checked!, ok = creds.every(c => c.status !== 'issue'), demo = f.name.trim() === MAYA_DEMO.name
       update(d => {
-        d.nurses.push({ ...f, name: f.name.trim(), id: 'me', miles: CITIES[f.city], skills: ['Medication administration', 'Fall prevention', 'Charting'], availability: av, availableNow: false, status: ok ? 'verified' : 'pending', creds, history: f.name === MAYA_DEMO.name ? MAYA_HISTORY : [], reviews: [], shiftsDone: 0 }); d.meId = 'me'
+        d.nurses.push({ ...f, name: f.name.trim(), id: 'me', miles: CITIES[f.city], skills: ['Medication administration', 'Fall prevention', 'Charting'], availability: av, availableNow: false, status: ok ? 'verified' : 'pending', creds, history: demo ? MAYA_HISTORY : [], reviews: demo ? MAYA_REVIEWS : [], shiftsDone: demo ? MAYA_DONE : 0 }); d.meId = 'me'
+        if (demo) d.offers.push(...mayaShifts())
       })
       return say('Profile published')
     }
@@ -96,9 +97,9 @@ export function NurseHome() {
     <Card className="mt-5 flex items-center gap-3"><span className={cx('size-3 rounded-full shrink-0', n.availableNow ? 'bg-[#0aa5a0] a-pulse' : 'bg-[#b9c8d5]')} /><div className="flex-1"><b>Available now</b><p className="text-[14px] text-soft">{n.availableNow ? 'Facilities with urgent needs can find you.' : 'Turn on to get urgent offers for today.'}</p></div><Toggle label="Available now" on={n.availableNow} set={b => update(d => { d.nurses.find(x => x.id === n.id)!.availableNow = b })} /></Card>
     {pend.length > 0 && <><H>{pend.length === 1 ? 'You have an offer' : `You have ${pend.length} offers`}</H>{pend.map(o => <button key={o.id} onClick={() => open({ type: 'offer', id: o.id })} className="w-full text-left rounded-[24px] bg-ink text-white p-5 mb-3 transition hover:brightness-110"><span className="flex justify-between items-start gap-3"><span><b>{FACILITY.name}</b><span className="block font-display font-bold text-xl mt-2">{niceDay(o.date)}</span><Slot start={o.start} end={o.end} /></span>{o.urgent && <Tag tone="amber">Urgent</Tag>}</span><span className="flex justify-between items-end mt-5"><span className="font-display font-extrabold text-[38px] leading-none">${((o.end - o.start) * o.rate).toLocaleString()}</span><span className="bg-white text-ink font-semibold rounded-xl px-4 py-2">View offer</span></span></button>)}</>}
     <H side={next.length > 0 && <button onClick={() => tab('shifts')} className="text-blue font-semibold text-[15px]">See all</button>}>Next shift</H>
-    {next[0] ? <button className="w-full text-left" onClick={() => open({ type: 'offer', id: next[0].id })}><Card><span className="flex justify-between gap-2"><span><b className="font-display text-lg">{niceDay(next[0].date)}</b><Slot start={next[0].start} end={next[0].end} /><span className="block text-soft text-[15px]">{FACILITY.name}</span></span><span><StatusTag s={next[0].status} /></span></span>{next[0].status === 'accepted' && <span className="block mt-4"><Steps done={next[0].steps} /><span className="block mt-3 text-blue font-semibold">Finish onboarding to confirm</span></span>}</Card></button> : <Empty title="No shifts yet">{n.status === 'verified' ? 'Facilities can see your availability and send you offers.' : 'You can receive offers after your profile is approved.'}</Empty>}
+    {next[0] ? <button className="w-full text-left" onClick={() => open({ type: 'offer', id: next[0].id })}><Card><span className="flex justify-between gap-2"><span><b className="font-display text-lg">{niceDay(next[0].date)}</b><Slot start={next[0].start} end={next[0].end} /><span className="block text-soft text-[15px]">{siteOf(next[0]).name}</span></span><span><StatusTag s={next[0].status} /></span></span>{next[0].status === 'accepted' && <span className="block mt-4"><Steps done={next[0].steps} /><span className="block mt-3 text-blue font-semibold">Finish onboarding to confirm</span></span>}</Card></button> : <Empty title="No shifts yet">{n.status === 'verified' ? 'Facilities can see your availability and send you offers.' : 'You can receive offers after your profile is approved.'}</Empty>}
     <H side={<button onClick={() => tab('calendar')} className="text-blue font-semibold text-[15px]">Edit</button>}>Your availability</H>
-    <div className="flex gap-2 overflow-x-auto noscroll -mx-5 px-5">{dates.map(d => <div key={d} className="shrink-0 rounded-2xl bg-tealwash text-teal px-4 py-3"><b className="block">{niceDay(d)}</b><span className="text-[15px]">{hr(n.availability[d].start)} to {hr(n.availability[d].end)}</span></div>)}{!dates.length && <p className="text-soft">Add dates so that facilities can find you.</p>}</div>
+    <div className="flex flex-col gap-2">{dates.map(d => <div key={d} className="flex items-center justify-between gap-3 rounded-2xl bg-tealwash text-teal px-4 py-3"><b>{niceDay(d)}</b><span className="text-[15px] whitespace-nowrap">{hr(n.availability[d].start)} to {hr(n.availability[d].end)}</span></div>)}{!dates.length && <p className="text-soft">Add dates so that facilities can find you.</p>}</div>
   </div>
 }
 export function NurseCalendar() {
@@ -108,8 +109,8 @@ export function NurseCalendar() {
 export function NurseShifts() {
   const { db, open } = useApp(), [v, set] = useState('up')
   const g = { offers: ['pending'], up: ['accepted', 'confirmed'], past: ['completed', 'declined', 'cancelled', 'noshow'] }[v]!
-  const l = db.offers.filter(o => o.nurseId === db.meId && g.includes(o.status))
-  return <div className="p-5"><h1 className="text-2xl mb-4">Shifts</h1><Seg v={v} set={set} opts={[['offers', 'Offers'], ['up', 'Upcoming'], ['past', 'Past']]} /><div className="mt-4">{l.length ? l.map(o => <ShiftRow key={o.id} o={o} who={{ name: FACILITY.name }} onClick={() => open({ type: 'offer', id: o.id })} />) : <Empty title={{ offers: 'No open offers', up: 'No upcoming shifts', past: 'No past shifts' }[v]!}>{v === 'past' ? 'Finished shifts appear here.' : 'Publish more dates to get more offers.'}</Empty>}</div></div>
+  const l = db.offers.filter(o => o.nurseId === db.meId && g.includes(o.status)).sort((a, b) => v === 'past' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))
+  return <div className="p-5"><h1 className="text-2xl mb-4">Shifts</h1><Seg v={v} set={set} opts={[['offers', 'Offers'], ['up', 'Upcoming'], ['past', 'Past']]} /><div className="mt-4">{l.length ? l.map(o => <ShiftRow key={o.id} o={o} who={{ name: siteOf(o).name }} onClick={() => open({ type: 'offer', id: o.id })} />) : <Empty title={{ offers: 'No open offers', up: 'No upcoming shifts', past: 'No past shifts' }[v]!}>{v === 'past' ? 'Finished shifts appear here.' : 'Publish more dates to get more offers.'}</Empty>}</div></div>
 }
 export function NurseProfile() {
   const { db, update, say } = useApp(), n = db.nurses.find(x => x.id === db.meId)!, [e, setE] = useState<Nurse | null>(null)
@@ -123,18 +124,18 @@ export function NurseProfile() {
 export function OfferScreen({ id }: { id: string }) {
   const { db, act, back, open, say } = useApp(), [ask, setAsk] = useState<'' | 'decline' | 'cancel'>('')
   const o = db.offers.find(x => x.id === id); if (!o) return null
-  const h = o.end - o.start, total = h * o.rate, clash = o.status === 'pending' && isBooked(o.nurseId, db.offers, o.date, o.start, o.end)
-  return <div className="h-full flex flex-col bg-white"><Head back={back} title={o.status === 'pending' ? 'Shift offer' : 'Shift details'} side={<button aria-label="Message facility" onClick={() => open({ type: 'chat', id: o.nurseId })} className="size-10 grid place-items-center rounded-full hover:bg-mist"><MessageCircle size={21} /></button>} />
-    <div className="flex-1 overflow-y-auto noscroll p-5"><div className="flex items-center gap-3"><Avatar n={{ name: FACILITY.name }} /><div className="flex-1"><b>{FACILITY.name}</b> <Verified /><p className="text-soft text-[15px]">{FACILITY.kind}, {FACILITY.city}</p></div></div>
+  const site = siteOf(o), h = o.end - o.start, total = h * o.rate, clash = o.status === 'pending' && isBooked(o.nurseId, db.offers, o.date, o.start, o.end)
+  return <div className="h-full flex flex-col bg-white"><Head back={back} title={o.status === 'pending' ? 'Shift offer' : 'Shift details'} side={!o.place && <button aria-label="Message facility" onClick={() => open({ type: 'chat', id: o.nurseId })} className="size-10 grid place-items-center rounded-full hover:bg-mist"><MessageCircle size={21} /></button>} />
+    <div className="flex-1 overflow-y-auto noscroll p-5"><div className="flex items-center gap-3"><Avatar n={{ name: site.name }} /><div className="flex-1"><b>{site.name}</b> <Verified /><p className="text-soft text-[15px]">{site.kind}, {site.city}</p></div></div>
       <ShiftBox o={o} />
       {o.status === 'accepted' ? <><H side={<span className="text-soft text-[15px]">{o.steps} of 4</span>}>Complete onboarding</H><ol className="space-y-2.5">{ONBOARDING.map((s, i) => { const done = i < o.steps, cur = i === o.steps; return <li key={s.title} className={cx('rounded-2xl border p-4 transition', cur ? 'border-blue' : 'border-line', !done && !cur && 'opacity-60')}><div className="flex gap-3 items-center"><span className={cx('size-7 rounded-full grid place-items-center text-sm font-bold shrink-0', done ? 'bg-teal text-white' : cur ? 'bg-blue text-white' : 'bg-mist')}>{done ? <Check size={16} /> : i + 1}</span><b>{s.title}</b></div>{cur && <div className="a-fade"><p className="text-soft text-[15px] my-3">{s.body}</p><Btn className="w-full" onClick={() => act.step(o.id)}>{s.action}</Btn></div>}</li> })}</ol></> : <>
-        {o.status === 'confirmed' && <div className="rounded-2xl bg-tealwash text-teal p-4 mt-4 a-fade"><b className="text-lg font-display">Your shift is confirmed</b><p>Arrive at the east entrance 15 minutes early.</p></div>}
+        {o.status === 'confirmed' && <div className="rounded-2xl bg-tealwash text-teal p-4 mt-4 a-fade"><b className="text-lg font-display">Your shift is confirmed</b><p>{o.place ? 'Arrive 15 minutes early and check in at the front desk.' : 'Arrive at the east entrance 15 minutes early.'}</p></div>}
         <div className="flex items-end justify-between mt-5"><div><p className="font-display font-extrabold text-[46px] leading-none">${total.toLocaleString()}</p><p className="text-soft mt-1">{h} hours at ${o.rate} an hour</p></div></div>
-        <dl className="mt-5 divide-y divide-line">{[['Unit', o.unit], ['Location', FACILITY.city], ...(o.note ? [['Note', o.note]] : [])].map(([k, v]) => <div key={k} className="py-3 flex gap-4"><dt className="w-20 shrink-0 text-soft">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
+        <dl className="mt-5 divide-y divide-line">{[['Unit', o.unit], ['Location', site.city], ...(o.note ? [['Note', o.note]] : [])].map(([k, v]) => <div key={k} className="py-3 flex gap-4"><dt className="w-20 shrink-0 text-soft">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
         {clash && <p role="alert" className="text-red font-semibold mt-2">This offer overlaps a shift that you already accepted.</p>}</>}
       {['accepted', 'confirmed'].includes(o.status) && <button onClick={() => setAsk('cancel')} className="w-full text-red font-semibold min-h-11 mt-4">Cancel shift</button>}
     </div>
     {o.status === 'pending' && <div className="p-4 border-t border-line flex gap-3"><Btn kind="white" className="min-h-13 px-6" onClick={() => setAsk('decline')}>Decline</Btn><Btn className="flex-1 min-h-13 text-lg" disabled={clash} onClick={() => act.accept(o.id)}>Accept offer</Btn></div>}
-    {ask && <Sheet title={ask === 'decline' ? 'Decline this offer?' : 'Cancel this shift?'} close={() => setAsk('')}><p className="text-soft mb-5">{ask === 'decline' ? 'Cedar Grove gets a notification and can offer the shift to another nurse.' : 'Cedar Grove gets a notification, and the cancellation is reported to ShiftBridge.'}</p><Btn kind="danger" className="w-full" onClick={() => { ask === 'decline' ? act.decline(o.id) : act.cancel(o.id, 'nurse'); setAsk(''); say(ask === 'decline' ? 'Offer declined' : 'Shift canceled'); back() }}>{ask === 'decline' ? 'Decline offer' : 'Cancel shift'}</Btn></Sheet>}
+    {ask && <Sheet title={ask === 'decline' ? 'Decline this offer?' : 'Cancel this shift?'} close={() => setAsk('')}><p className="text-soft mb-5">{ask === 'decline' ? `${site.short} gets a notification and can offer the shift to another nurse.` : `${site.short} gets a notification, and the cancellation is reported to ShiftBridge.`}</p><Btn kind="danger" className="w-full" onClick={() => { ask === 'decline' ? act.decline(o.id) : act.cancel(o.id, 'nurse'); setAsk(''); say(ask === 'decline' ? 'Offer declined' : 'Shift canceled'); back() }}>{ask === 'decline' ? 'Decline offer' : 'Cancel shift'}</Btn></Sheet>}
   </div>
 }
