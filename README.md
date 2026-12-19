@@ -53,7 +53,11 @@ To stop the web server, press `Control+C` in the terminal.
 1. Switch to the **Maya Thompson** account, open the offer, and then click **Accept offer**.
 1. Complete the four onboarding steps. Both accounts show the confirmed shift.
 
+The facility account opens in a desktop layout on large screens. To change the layout, click **Phone** or **Desktop**.
+
 To start over, click **Reset demo**. On a narrow screen, click **Switch account** to find the accounts and the reset button.
+
+To skip sign-up and see a nurse who already has a confirmed shift, open `http://localhost:5173/?preview=shift`. This link replaces the current demo data.
 
 The app saves its data in your browser. The data resets when the date changes.
 

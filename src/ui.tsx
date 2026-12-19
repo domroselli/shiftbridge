@@ -48,12 +48,12 @@ const inFrame = (x: ReactNode) => createPortal(x, document.getElementById('frame
 export function Sheet({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null), cl = useRef(close); cl.current = close
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null; ref.current?.focus()
+    const prev = document.activeElement as HTMLElement | null; ref.current?.focus({ preventScroll: true })
     const f = (e: KeyboardEvent) => { if (e.key === 'Escape') cl.current() }
-    addEventListener('keydown', f); return () => { removeEventListener('keydown', f); prev?.focus?.() }
+    addEventListener('keydown', f); return () => { removeEventListener('keydown', f); prev?.focus?.({ preventScroll: true }) }
   }, [])
-  return inFrame(<div className="absolute inset-0 z-40 flex items-end bg-ink/45 a-fade" onClick={close}>
-    <div ref={ref} tabIndex={-1} role="dialog" aria-modal aria-label={title} onClick={e => e.stopPropagation()} className="a-sheet w-full max-h-[90%] overflow-y-auto noscroll bg-white rounded-t-[28px] p-5 pb-7 outline-none">
+  return inFrame(<div className="absolute inset-0 z-40 flex items-end group-data-[wide=true]/frame:items-center group-data-[wide=true]/frame:justify-center bg-ink/45 a-fade" onClick={close}>
+    <div ref={ref} tabIndex={-1} role="dialog" aria-modal aria-label={title} onClick={e => e.stopPropagation()} className="a-sheet w-full max-h-[90%] overflow-y-auto noscroll bg-white rounded-t-[28px] p-5 pb-7 outline-none group-data-[wide=true]/frame:max-w-[480px] group-data-[wide=true]/frame:rounded-[24px]">
       <div className="flex items-center justify-between mb-4"><h2 className="text-xl">{title}</h2><button aria-label="Close" onClick={close} className="size-10 -mr-2 grid place-items-center rounded-full hover:bg-mist"><X size={20} /></button></div>
       {children}
     </div></div>)
@@ -61,23 +61,10 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
 export const Head = ({ title, back, side }: { title: ReactNode; back: () => void; side?: ReactNode }) =>
   <header className="shrink-0 flex items-center gap-2 px-3 h-14 bg-white border-b border-line"><button onClick={back} aria-label="Back" className="size-10 grid place-items-center rounded-full hover:bg-mist"><ArrowLeft size={21} /></button><div className="flex-1 font-display font-bold text-lg truncate">{title}</div>{side}</header>
 
-/** The bridge: spans a shift's start and end, and fills as the shift is secured. */
-export function Bridge({ start, end, progress, light }: { start: number; end: number; progress: number; light?: boolean }) {
-  const main = light ? '#fff' : '#1463D8', base = light ? '#ffffff55' : '#C6D5E3', cable = light ? '#7FE3DC' : '#0AA5A0'
-  const path = 'M14 62C70 4 230 4 286 62', full = progress >= 1
-  return <div>
-    <svg viewBox="0 0 300 74" className="w-full block" role="img" aria-label={`${hr(start)} to ${hr(end)}, ${full ? 'confirmed' : `${Math.round(progress * 100)}% secured`}`}>
-      {[62, 106, 150, 194, 238].map((x, i) => { const t = (x - 14) / 272, y = 62 - 43.5 * 4 * t * (1 - t); return <line key={x} x1={x} x2={x} y1={y + 2} y2={62} stroke={cable} strokeWidth={3} strokeLinecap="round" style={{ opacity: full ? 1 : 0, transition: `opacity .35s ${.35 + i * .08}s` }} /> })}
-      <path d={path} fill="none" stroke={base} strokeWidth={4} strokeLinecap="round" strokeDasharray="1 9" />
-      <path d={path} fill="none" stroke={main} strokeWidth={5} strokeLinecap="round" pathLength={100} strokeDasharray="100 200" strokeDashoffset={100 - Math.min(1, progress) * 100} className="arc" style={{ opacity: progress > 0 ? 1 : 0 }} />
-      <path d="M8 64H292" stroke={full ? main : base} strokeWidth={4} strokeLinecap="round" className="arc" />
-      <circle cx={14} cy={63} r={7} fill={main} /><circle cx={286} cy={63} r={7} fill={full ? main : light ? '#1B4568' : '#fff'} stroke={main} strokeWidth={3} />
-      <text x={150} y={full ? 14 : 48} textAnchor="middle" fontSize={full ? 13 : 17} fontWeight={700} fill={light ? '#fff' : '#0B2942'} className="font-display">{end - start} hours</text>
-    </svg>
-    <div className="flex justify-between font-display font-bold text-[17px] -mt-0.5"><span>{hr(start)}</span><span>{hr(end)}</span></div>
-  </div>
-}
-export const progressOf = (o: Offer) => o.status === 'confirmed' || o.status === 'completed' ? 1 : o.status === 'accepted' ? .2 + o.steps * .2 : 0
+export const Slot = ({ start, end, className }: { start: number; end: number; className?: string }) => <span className={cx('block', className)}><b>{hr(start)} to {hr(end)}</b> <span className="opacity-70">({end - start} hours)</span></span>
+export const Steps = ({ done }: { done: number }) => <span className="flex gap-1" role="img" aria-label={`${done} of 4 onboarding steps finished`}>{[0, 1, 2, 3].map(i => <i key={i} className={cx('h-1.5 flex-1 rounded-full transition-colors duration-500', i < done ? 'bg-blue' : 'bg-line')} />)}</span>
+/** Date, hours, and status of one shift. */
+export const ShiftBox = ({ o }: { o: Offer }) => <div className="rounded-[20px] bg-mist p-4 mt-5"><div className="flex justify-between items-start gap-3"><div><b className="font-display text-xl">{niceDay(o.date)}</b><Slot start={o.start} end={o.end} className="mt-0.5" /></div><StatusTag s={o.status} /></div>{o.status === 'accepted' && <div className="mt-4"><Steps done={o.steps} /></div>}</div>
 
 export function ShiftRow({ o, who, onClick, children }: { o: Offer; who: { name: string; photo?: string }; onClick?: () => void; children?: ReactNode }) {
   return <Card className="mb-3"><button onClick={onClick} disabled={!onClick} className="w-full text-left flex gap-3 items-center disabled:opacity-100 disabled:cursor-default">

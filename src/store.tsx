@@ -1,14 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { DB, Offer, Req } from './types.ts'
-import { FACILITY, seed } from './data.ts'
+import { FACILITY, seed, seedWithShift } from './data.ts'
 import { day, niceDay, uid } from './util.ts'
 import { isBooked } from './match.ts'
+import { ensureNeed, needFor } from './coverage.ts'
 
 export type Persona = 'nurse' | 'facility' | 'admin'
 export type Screen = { type: 'nurse' | 'offer' | 'chat'; id: string }
 export type Nav = { tab: string; stack: Screen[] }
-const KEY = 'shiftbridge-v1'
+const KEY = 'shiftbridge-v2'
 const load = (): DB => {
+  if (new URLSearchParams(location.search).get('preview') === 'shift') {
+    history.replaceState(null, '', location.pathname); sessionStorage.setItem('sb-persona', 'nurse')
+    return seedWithShift()
+  }
   try { const d = JSON.parse(localStorage.getItem(KEY)!) as DB; if (d?.seeded === day(0)) return d } catch { /* reseed */ }
   return seed()
 }
@@ -21,6 +26,10 @@ function useStore() {
   const [persona, setPersonaRaw] = useState<Persona>(() => (sessionStorage.getItem('sb-persona') as Persona) || 'nurse')
   const [navs, setNavs] = useState(HOME)
   const [find, setFind] = useState<Find>(FIND)
+  const [desktop, setDesktopRaw] = useState(() => sessionStorage.getItem('sb-view') !== 'phone')
+  const [big, setBig] = useState(() => matchMedia('(min-width: 1024px)').matches)
+  useEffect(() => { const m = matchMedia('(min-width: 1024px)'), f = () => setBig(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
+  const setDesktop = (b: boolean) => { sessionStorage.setItem('sb-view', b ? 'desktop' : 'phone'); setDesktopRaw(b) }
   const [toast, setToast] = useState<{ id: string; text: string } | null>(null)
   const [run, setRun] = useState(0)
 
@@ -36,6 +45,7 @@ function useStore() {
   const say = useCallback((text: string) => setToast({ id: uid(), text }), [])
   const setPersona = (p: Persona) => { sessionStorage.setItem('sb-persona', p); setPersonaRaw(p); setToast(null) }
   const setNav = (p: Persona, f: (n: Nav) => Nav) => setNavs(s => ({ ...s, [p]: f(s[p]) }))
+  const closeAll = () => setNav(persona, n => ({ ...n, stack: [] }))
   const tab = (t: string) => setNav(persona, () => ({ tab: t, stack: [] }))
   const open = (s: Screen) => setNav(persona, n => ({ ...n, stack: [...n.stack, s] }))
   const back = () => setNav(persona, n => ({ ...n, stack: n.stack.slice(0, -1) }))
@@ -46,7 +56,8 @@ function useStore() {
   const act = {
     sendOffer: (o: Omit<Offer, 'id' | 'status' | 'steps'>) => update(d => {
       const id = uid(), h = o.end - o.start
-      d.offers.push({ ...o, id, status: 'pending', steps: 0 })
+      const offer: Offer = { ...o, unit: needFor(d, o)?.unit ?? o.unit, id, status: 'pending', steps: 0 }
+      ensureNeed(d, offer, uid()); d.offers.push(offer)
       if (o.note.trim()) d.msgs.push({ id: uid(), nurseId: o.nurseId, from: 'facility', text: o.note.trim(), at: Date.now() })
       note(d, o.nurseId, `${o.urgent ? 'Urgent offer' : 'New offer'} from ${FACILITY.short}`, `${h}-hour shift worth $${(h * o.rate).toLocaleString()}. ${niceDay(o.date)}.`, id)
     }),
@@ -90,7 +101,7 @@ function useStore() {
     readNotes: (to: string) => update(d => d.notes.forEach(n => { if (n.to === to) n.read = true })),
     save: (id: string) => update(d => { d.saved = d.saved.includes(id) ? d.saved.filter(x => x !== id) : [...d.saved, id] }),
   }
-  return { db, update, act, persona, setPersona, nav: navs[persona], tab, open, back, find, setFind, toast, say, reset, run }
+  return { db, update, act, persona, setPersona, nav: navs[persona], tab, open, back, closeAll, find, setFind, toast, say, reset, run, desktop, setDesktop, wide: desktop && big && persona === 'facility' }
 }
 const Ctx = createContext<ReturnType<typeof useStore> | null>(null)
 export const Provider = ({ children }: { children: ReactNode }) => <Ctx.Provider value={useStore()}>{children}</Ctx.Provider>

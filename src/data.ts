@@ -1,4 +1,4 @@
-import type { Cred, DB, Nurse, Review, Role, Window } from './types.ts'
+import type { Cred, DB, Need, Nurse, Offer, Review, Role, Window } from './types.ts'
 import { day } from './util.ts'
 
 export const FACILITY = { name: 'Cedar Grove Skilled Nursing', short: 'Cedar Grove', city: 'Phoenix, AZ', kind: 'Skilled nursing facility', beds: 124 }
@@ -38,11 +38,21 @@ export function seed(): DB {
     mk({ id: 'tomas', photo: '', name: 'Tomas Rivera', role: 'LPN', years: 4, rateMin: 30, rateMax: 38, city: 'Mesa', miles: 13, specialties: ['Rehab'], bio: 'LPN with rehab and outpatient experience.', status: 'pending', creds: [{ id: 'lic', name: 'Arizona LPN license', number: 'LPN-204418', file: 'license.pdf', expires: day(410), status: 'verified', note: 'Active, no issues found' }, { id: 'c0', name: 'BLS certification', file: 'bls.pdf', expires: day(-12), status: 'issue', note: 'Expired 12 days ago' }] }),
   ]
   const o = { unit: 'East wing, skilled nursing', note: '', urgent: false, steps: 4 }
+  const booked = (id: string, nurseId: string, d: number, w: Window, rate: number, status: Offer['status'] = 'confirmed', steps = 4): Offer => ({ ...o, id, nurseId, date: day(d), ...w, rate, status, steps })
+  const plan: [number, Role, Window, number][] = [
+    [0, 'LPN', D, 1], [0, 'CNA', E, 1], [1, 'RN', D, 1], [1, 'CNA', E, 1], [2, 'RN', D, 2], [2, 'LPN', D, 1], [3, 'RN', D, 1], [3, 'LPN', D, 1],
+    [4, 'RN', D, 1], [4, 'RN', N, 1], [4, 'CNA', E, 1], [5, 'RN', D, 1], [5, 'CNA', E, 1], [6, 'RN', D, 2],
+    [7, 'RN', D, 1], [8, 'RN', D, 1], [9, 'RN', D, 1], [10, 'LPN', D, 1], [12, 'RN', D, 2], [12, 'CNA', E, 1],
+  ]
+  const needs: Need[] = plan.map(([d, role, w, count], i) => ({ id: 'need' + i, date: day(d), ...w, role, count, unit: role === 'CNA' ? 'Memory care' : 'East wing, skilled nursing' }))
   return {
-    seeded: day(0), meId: null, nurses, saved: ['denise'],
+    seeded: day(0), meId: null, needs, nurses, saved: ['denise'],
     offers: [
       { ...o, id: 'o1', nurseId: 'denise', date: day(2), start: 7, end: 19, rate: 54, status: 'confirmed' },
       { ...o, id: 'o2', nurseId: 'elena', date: day(4), start: 15, end: 23, rate: 25, status: 'pending', steps: 0, unit: 'Memory care' },
+      booked('b1', 'omar', 0, D, 38), booked('b2', 'elena', 0, E, 25), booked('b3', 'elena', 1, E, 25), booked('b4', 'omar', 2, D, 38),
+      booked('b5', 'grace', 3, D, 48, 'accepted', 2), booked('b6', 'omar', 3, D, 38), booked('b7', 'daniel', 4, D, 52), booked('b8', 'denise', 5, D, 54),
+      booked('b9', 'elena', 5, E, 25), booked('b10', 'daniel', 8, D, 52), booked('b11', 'grace', 9, D, 48, 'pending', 0),
       { ...o, id: 'o3', nurseId: 'omar', date: day(-2), start: 7, end: 19, rate: 38, status: 'completed' },
       { ...o, id: 'o4', nurseId: 'elena', date: day(-6), start: 15, end: 23, rate: 25, status: 'completed', reviewed: true, unit: 'Memory care' },
     ],
@@ -70,3 +80,14 @@ export const MAYA_DEMO = {
   specialties: ['Geriatrics', 'Memory care', 'Wound care'], rateMin: 40, rateMax: 55,
 }
 export const MAYA_HISTORY = [{ place: 'Mountain View Care Center', role: 'Senior staff RN', years: '2021-2026' }, { place: 'Arroyo Skilled Nursing', role: 'Staff RN', years: '2018-2021' }]
+
+/** Demo state for previewing the nurse dashboard: Maya is signed up and has one confirmed shift. */
+export function seedWithShift(): DB {
+  const db = seed(), shift = { start: 7, end: 19 }
+  db.nurses.push({ ...MAYA_DEMO, id: 'me', miles: CITIES[MAYA_DEMO.city], skills: ['Medication administration', 'Fall prevention', 'Charting'], availability: { ...avail(D, 1, 3), ...avail(E, 6) }, availableNow: false, status: 'verified', creds: creds('RN', [['ACLS certification', 275]], 540), history: MAYA_HISTORY, reviews: [], shiftsDone: 0 })
+  db.meId = 'me'
+  const need = db.needs.find(n => n.date === day(3) && n.role === 'RN')!
+  need.count++
+  db.offers.push({ id: 'preview', nurseId: 'me', date: need.date, ...shift, rate: 50, unit: need.unit, note: '', urgent: false, status: 'confirmed', steps: 4 })
+  return db
+}

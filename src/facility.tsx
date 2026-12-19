@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Check, Heart, LoaderCircle, MapPin, MessageCircle, RefreshCw, ShieldCheck, SlidersHorizontal, Star, Users, X, Zap } from 'lucide-react'
+import { ArrowUp, Check, Heart, LoaderCircle, MapPin, MessageCircle, RefreshCw, SlidersHorizontal, Star, X } from 'lucide-react'
 import type { Offer, Req, Role } from './types.ts'
 import { FACILITY } from './data.ts'
 import { useApp } from './store.tsx'
-import { Avatar, Bridge, Btn, Card, cx, Empty, H, Head, Label, Meter, Pill, progressOf, Seg, Sheet, ShiftRow, Stars, StatusTag, Tag, Verified } from './ui.tsx'
+import { Avatar, Btn, Card, cx, Empty, H, Head, Label, Meter, Pill, Seg, Sheet, ShiftBox, ShiftRow, Stars, StatusTag, Tag, Verified } from './ui.tsx'
 import { Calendar, HourPick, ProfileBody } from './shared.tsx'
 import { CERTS, describe, evaluate, isFree, parseRequest, rank, SPECIALTIES, type Match } from './match.ts'
 import { day, niceDay } from './util.ts'
@@ -11,7 +11,7 @@ import { day, niceDay } from './util.ts'
 const EXAMPLE = 'I need an RN with at least three years of geriatric experience tomorrow from 7 AM to 7 PM within 15 miles for under $55 an hour.'
 const backupReq = (o: Offer, role: Role): Req => ({ role, date: o.date, start: o.start, end: o.end, certs: [], ...(o.date === day(0) ? { now: true } : {}) })
 
-function Ask({ compact }: { compact?: boolean }) {
+export function Ask({ compact }: { compact?: boolean }) {
   const { find, setFind, tab } = useApp(), [q, setQ] = useState(find.q), [busy, setBusy] = useState(false), alive = useRef(true), [edit, setEdit] = useState(false)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   useEffect(() => setQ(find.q), [find.q])
@@ -20,20 +20,6 @@ function Ask({ compact }: { compact?: boolean }) {
   return <form onSubmit={e => { e.preventDefault(); go() }} className="rounded-[24px] bg-ink text-white p-4"><label htmlFor="ask" className="font-display font-bold text-lg">Who do you need?</label>
     <textarea id="ask" rows={q ? 4 : 2} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go() } }} placeholder="Describe the shift in your own words" className="w-full bg-white/10 rounded-2xl mt-2 p-3 placeholder:text-white/65 resize-none outline-offset-0" />
     <div className="flex justify-between items-center mt-2"><button type="button" onClick={() => setQ(EXAMPLE)} className="text-[15px] font-semibold text-[#9BE8E2] min-h-10">Use an example</button><button disabled={!q.trim() || busy} className="rounded-2xl bg-white text-ink font-semibold px-4 min-h-11 inline-flex items-center gap-2">{busy ? <><LoaderCircle size={18} className="animate-spin" />Matching nurses</> : <>Find nurses<ArrowUp size={18} /></>}</button></div></form>
-}
-
-export function FacilityHome() {
-  const { db, open, tab, setFind } = useApp(), by = (s: string[]) => db.offers.filter(o => s.includes(o.status))
-  const pend = by(['pending']), up = by(['accepted', 'confirmed']).sort((a, b) => a.date.localeCompare(b.date)), pool = db.nurses.filter(n => n.status === 'verified'), name = (o: Offer) => db.nurses.find(n => n.id === o.nurseId)!
-  const exp = pool.filter(n => n.creds.some(c => c.status === 'expiring')).length
-  return <div className="p-5 pb-8"><div className="flex items-center justify-between mb-4"><div><h1 className="text-[26px] leading-tight">{FACILITY.short} <Verified /></h1><p className="text-soft">{FACILITY.kind}</p></div></div>
-    <Ask />
-    <button onClick={() => { setFind({ q: '', req: { certs: [], now: true, date: day(0) }, savedOnly: false, searched: true }); tab('find') }} className="mt-3 w-full flex items-center gap-3 rounded-[20px] bg-amberwash p-4 text-left hover:brightness-[.98]"><Zap className="text-amber" fill="currentColor" /><span className="flex-1"><b>Need someone today?</b><span className="block text-[15px]">{pool.filter(n => n.availableNow).length} nurses are available now</span></span><span className="font-semibold text-amber">View</span></button>
-    <H side={<button onClick={() => tab('shifts')} className="text-blue font-semibold text-[15px]">See all</button>}>Upcoming shifts</H>
-    {up.map(o => <Card key={o.id} className="mb-3"><button onClick={() => open({ type: 'offer', id: o.id })} className="w-full text-left"><span className="flex items-center gap-3 mb-2"><Avatar n={name(o)} size={44} /><span className="flex-1"><b>{name(o).name}, {name(o).role}</b><span className="block text-soft text-[15px]">{niceDay(o.date)}</span></span><StatusTag s={o.status} /></span><Bridge start={o.start} end={o.end} progress={progressOf(o)} /></button></Card>)}{!up.length && <Empty title="No upcoming shifts">Describe a shift to find a nurse.</Empty>}
-    <H>Pending offers</H>{pend.map(o => <ShiftRow key={o.id} o={o} who={name(o)} onClick={() => open({ type: 'offer', id: o.id })} />)}{!pend.length && <p className="text-soft">No offers are waiting for a reply.</p>}
-    <H>Coverage protection</H><Card className="divide-y divide-line !py-1">{([[ShieldCheck, 'Credential monitoring', `${pool.length} nurses monitored, ${exp} with a credential that expires soon`], [RefreshCw, 'Backup coverage', 'If a nurse cancels or does not arrive, find a replacement for the same shift'], [Users, 'The whole nurse pool', `${pool.length} verified nurses, included in your monthly subscription`]] as const).map(([I, t, s]) => <div key={t} className="flex gap-3 py-3"><I className="text-teal shrink-0 mt-0.5" size={22} /><div><b>{t}</b><p className="text-[15px] text-soft">{s}</p></div></div>)}</Card>
-  </div>
 }
 
 function MatchCard({ m }: { m: Match }) {
@@ -46,13 +32,13 @@ export function Find() {
   const { db, find, setFind } = useApp(), [sheet, setSheet] = useState(false), chips = describe(find.req)
   const all = rank(db.nurses, find.req, db.offers).filter(m => !find.savedOnly || db.saved.includes(m.nurse.id)), hit = all.filter(m => !m.misses.length), near = all.filter(m => m.misses.length)
   const drop = (k: keyof Req) => { const r = { ...find.req }; if (k === 'certs') r.certs = []; else delete r[k]; if (k === 'start') delete r.end; if (k === 'date') { delete r.start; delete r.end } setFind({ ...find, req: r }) }
-  return <div className="p-5 pb-8"><h1 className="text-2xl mb-3">Find nurses</h1><Ask compact />
+  return <div className="@container p-5 pb-8 max-w-[1100px]"><h1 className="text-2xl mb-3">Find nurses</h1><Ask compact />
     <div className="flex gap-2 mt-4 overflow-x-auto noscroll -mx-5 px-5"><Pill on={false} onClick={() => setSheet(true)} className="rounded-full"><span className="inline-flex items-center gap-1.5"><SlidersHorizontal size={16} />Filters</span></Pill><Pill on={find.savedOnly} onClick={() => setFind({ ...find, savedOnly: !find.savedOnly })}>Saved</Pill></div>
     {chips.length > 0 && <div className="flex flex-wrap gap-2 mt-3" aria-label="Active filters">{chips.map(c => <button key={c.key} onClick={() => drop(c.key)} aria-label={`Remove filter: ${c.text}`} className="a-fade inline-flex items-center gap-1.5 rounded-full bg-bluewash text-blue font-semibold text-[15px] pl-3 pr-2 min-h-9">{c.text}<X size={15} /></button>)}<button onClick={() => setFind({ q: '', req: { certs: [] }, savedOnly: false, searched: false })} className="text-soft font-semibold text-[15px] px-2">Clear all</button></div>}
     {find.searched && find.q && !chips.length && <p className="mt-3 text-amber font-medium">No requirements found in that request. Mention a role, date, hours, distance, or rate.</p>}
     <H>{chips.length ? `${hit.length} ${hit.length === 1 ? 'nurse meets' : 'nurses meet'} every requirement` : find.savedOnly ? 'Saved nurses' : `${hit.length} verified nurses`}</H>
-    {hit.map(m => <MatchCard key={m.nurse.id} m={m} />)}{!hit.length && <Empty title="No exact matches">{find.savedOnly ? 'Select the heart on a nurse to save them.' : 'Remove a filter, or review the nurses who come close.'}</Empty>}
-    {near.length > 0 && <><H>Close matches</H>{near.map(m => <MatchCard key={m.nurse.id} m={m} />)}</>}
+    <div className="grid @3xl:grid-cols-2 @3xl:gap-x-4">{hit.map(m => <MatchCard key={m.nurse.id} m={m} />)}</div>{!hit.length && <Empty title="No exact matches">{find.savedOnly ? 'Select the heart on a nurse to save them.' : 'Remove a filter, or review the nurses who come close.'}</Empty>}
+    {near.length > 0 && <><H>Close matches</H><div className="grid @3xl:grid-cols-2 @3xl:gap-x-4">{near.map(m => <MatchCard key={m.nurse.id} m={m} />)}</div></>}
     {sheet && <Filters close={() => setSheet(false)} />}</div>
 }
 function Filters({ close }: { close: () => void }) {
@@ -90,7 +76,7 @@ export function NurseScreen({ id }: { id: string }) {
 export function FacilityShifts() {
   const { db, open } = useApp(), [v, set] = useState('up'), g = { pend: ['pending'], up: ['accepted', 'confirmed'], past: ['completed', 'declined', 'cancelled', 'noshow'] }[v]!
   const l = db.offers.filter(o => g.includes(o.status)).sort((a, b) => a.date.localeCompare(b.date))
-  return <div className="p-5"><h1 className="text-2xl mb-4">Shifts</h1><Seg v={v} set={set} opts={[['pend', 'Pending'], ['up', 'Upcoming'], ['past', 'Past']]} /><div className="mt-4">{l.map(o => <ShiftRow key={o.id} o={o} who={db.nurses.find(n => n.id === o.nurseId)!} onClick={() => open({ type: 'offer', id: o.id })}>{o.status === 'completed' && !o.reviewed && <p className="text-blue font-semibold mt-2 text-[15px]">Ready for your review</p>}</ShiftRow>)}{!l.length && <Empty title="Nothing here yet">Shifts appear here as their status changes.</Empty>}</div></div>
+  return <div className="@container p-5 max-w-[1100px]"><h1 className="text-2xl mb-4">Shifts</h1><Seg v={v} set={set} opts={[['pend', 'Pending'], ['up', 'Upcoming'], ['past', 'Past']]} /><div className="mt-4 grid @3xl:grid-cols-2 @3xl:gap-x-4">{l.map(o => <ShiftRow key={o.id} o={o} who={db.nurses.find(n => n.id === o.nurseId)!} onClick={() => open({ type: 'offer', id: o.id })}>{o.status === 'completed' && !o.reviewed && <p className="text-blue font-semibold mt-2 text-[15px]">Ready for your review</p>}</ShiftRow>)}{!l.length && <Empty title="Nothing here yet">Shifts appear here as their status changes.</Empty>}</div></div>
 }
 export function FacilityOffer({ id }: { id: string }) {
   const { db, act, back, open, tab, setFind, say } = useApp(), [ask, setAsk] = useState<'' | 'cancel' | 'noshow' | 'review'>(''), [stars, setStars] = useState(5), [text, setText] = useState('')
@@ -98,7 +84,7 @@ export function FacilityOffer({ id }: { id: string }) {
   const backup = () => { setFind({ q: '', req: backupReq(o, n.role), savedOnly: false, searched: true }); tab('find') }
   return <div className="h-full flex flex-col bg-white"><Head back={back} title="Shift details" side={<button aria-label="Message nurse" onClick={() => open({ type: 'chat', id: n.id })} className="size-10 grid place-items-center rounded-full hover:bg-mist"><MessageCircle size={21} /></button>} />
     <div className="flex-1 overflow-y-auto noscroll p-5"><button onClick={() => open({ type: 'nurse', id: n.id })} className="flex w-full text-left items-center gap-3"><Avatar n={n} size={56} /><span><b className="text-lg">{n.name}</b> <Verified /><span className="block text-soft">{n.role}, {n.years} years</span></span></button>
-      <div className="rounded-[24px] bg-mist p-5 mt-5"><div className="flex justify-between items-center mb-3"><b className="font-display text-lg">{niceDay(o.date)}</b><StatusTag s={o.status} /></div><Bridge start={o.start} end={o.end} progress={progressOf(o)} /></div>
+      <ShiftBox o={o} />
       {o.status === 'accepted' && <p className="mt-4 rounded-2xl bg-bluewash text-blue p-4 font-medium">{fn} accepted and finished {o.steps} of 4 onboarding steps.</p>}{o.status === 'confirmed' && <p className="mt-4 rounded-2xl bg-tealwash text-teal p-4 font-medium">{fn} finished onboarding. This shift is confirmed.</p>}
       <p className="font-display font-extrabold text-[40px] leading-none mt-5">${((o.end - o.start) * o.rate).toLocaleString()}</p><p className="text-soft mt-1">{o.end - o.start} hours at ${o.rate} an hour</p><p className="mt-3 flex items-center gap-2"><MapPin size={17} className="text-soft" />{o.unit}</p>
       <div className="space-y-2 mt-6">

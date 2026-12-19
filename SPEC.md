@@ -43,6 +43,10 @@ Nurses can't browse shifts, other nurses, or facilities.
 
 ### Facility
 
+- Coverage dashboard for each week: shifts needed, filled, awaiting a reply, and open, with nurses booked and booked cost.
+- A warning for the next shift that has no nurse, with the number of available nurses.
+- Staffing schedule by license and day. The facility can add shifts and change how many nurses each shift needs.
+- Desktop and phone layouts, with a switch on large screens.
 - Staffing assistant that turns a typed request into editable filters.
 - Nurse directory with filters, match percentages, and the reason for each score.
 - Offers, urgent requests, saved nurses, and shift management.
@@ -58,6 +62,7 @@ Nurses can't browse shifts, other nurses, or facilities.
 ## Rules
 
 - **Offer states**: an offer goes from pending to accepted, to confirmed after onboarding, and then to completed. An offer can also be declined, canceled, or marked as a no-show.
+- **Coverage**: an offer counts toward a shift when the date, hours, and license match. A shift is filled after the nurse finishes onboarding. If the nurse declines or cancels, the shift opens again.
 - **Offer value**: the rate multiplied by the shift hours.
 - **Double booking**: a nurse can't accept a shift that overlaps an accepted or confirmed shift.
 - **Messaging**: a chat opens only after the facility sends that nurse an offer. The nurse can reply before accepting.
@@ -88,7 +93,7 @@ If judges ask, say that these features are simulated.
 
 - React, Vite, TypeScript, and Tailwind, running on localhost with no backend.
 - One shared state object in browser storage. All three accounts read and write it, so changes appear in every account.
-- Mobile layout on phones, and a phone frame with an account switcher on larger screens.
+- Mobile layout on phones. On larger screens, an account switcher, a phone frame for nurses and admins, and a choice of phone or desktop for facilities.
 - Fonts and photos stored locally, so the demo works without a network connection.
 
 ## Out of scope

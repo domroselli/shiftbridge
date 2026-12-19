@@ -30,3 +30,16 @@ test('accepted shifts block overlaps, including overnight', () => {
   assert.equal(isFree(n, [o], day(2), 3, 15), false); assert.equal(isFree(n, [o], day(1), 7, 19), true)
   assert.equal(evaluate(n, { certs: [] }, []).score, null)
 })
+test('coverage follows offer status and every offer has a need', async () => {
+  const { coverDays, ensureNeed, needFor, total, week } = await import('./coverage.ts')
+  const db = seed(); db.nurses.push(maya())
+  const t = () => total(coverDays(db, week(0))), a = t()
+  console.log(a, total(coverDays(db, week(1))))
+  assert.equal(a.filled + a.awaiting + a.open, a.needed)
+  for (const o of db.offers.filter(o => o.date >= day(0))) assert.ok(needFor(db, o), o.id)
+  const o = { ...db.offers[0], id: 'x', nurseId: 'me', date: day(1), start: 7, end: 19, status: 'pending' as const }
+  ensureNeed(db, o, 'n'); db.offers.push(o); assert.deepEqual([t().needed, t().awaiting, t().open], [a.needed, a.awaiting + 1, a.open - 1])
+  db.offers.at(-1)!.status = 'confirmed'; assert.equal(t().filled, a.filled + 1)
+  db.offers.at(-1)!.status = 'cancelled'; assert.deepEqual(t(), a)
+  const extra = { ...o, id: 'y', start: 9, end: 17 }; ensureNeed(db, extra, 'n2'); db.offers.push(extra); assert.equal(t().needed, a.needed + 1)
+})

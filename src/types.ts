@@ -15,5 +15,6 @@ export type Msg = { id: string; nurseId: string; from: 'nurse' | 'facility'; tex
 export type Note = { id: string; to: string; title: string; text: string; offerId?: string; read: boolean }
 export type Employer = { id: string; name: string; kind: string; city: string; status: 'verified' | 'pending' | 'suspended' | 'rejected' }
 export type Report = { id: string; kind: 'No-show' | 'Cancellation' | 'Complaint'; title: string; text: string; open: boolean }
-export type DB = { seeded: string; meId: string | null; nurses: Nurse[]; offers: Offer[]; msgs: Msg[]; notes: Note[]; employers: Employer[]; reports: Report[]; saved: string[] }
+export type Need = { id: string; date: string; start: number; end: number; role: Role; count: number; unit: string }
+export type DB = { needs: Need[]; seeded: string; meId: string | null; nurses: Nurse[]; offers: Offer[]; msgs: Msg[]; notes: Note[]; employers: Employer[]; reports: Report[]; saved: string[] }
 export type Req = { role?: Role; specialty?: string; minYears?: number; date?: string; start?: number; end?: number; maxMiles?: number; maxRate?: number; certs: string[]; now?: boolean; minRating?: number }
