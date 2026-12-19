@@ -1,0 +1,45 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", sans-serif;
+  --color-ink: #0B2942;
+  --color-soft: #56697A;
+  --color-mist: #F2F5F8;
+  --color-line: #DDE5EC;
+  --color-blue: #1463D8;
+  --color-bluewash: #E8F0FD;
+  --color-teal: #087F7B;
+  --color-tealwash: #DFF5F3;
+  --color-amber: #9A5B00;
+  --color-amberwash: #FFF1D9;
+  --color-red: #B3261E;
+  --color-redwash: #FCE9E7;
+}
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-mist text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-display font-bold tracking-tight; text-wrap: balance; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .45; }
+  :focus-visible { outline: 3px solid #7db0ff; outline-offset: 2px; }
+  input, select, textarea { font-size: 16px; }
+}
+.field { @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-ink; }
+.noscroll { scrollbar-width: none; }
+.noscroll::-webkit-scrollbar { display: none; }
+@keyframes sheet { from { transform: translateY(100%) } }
+@keyframes screen { from { transform: translateX(28px); opacity: 0 } }
+@keyframes drop { from { transform: translateY(-130%) } }
+@keyframes fade { from { opacity: 0 } }
+@keyframes pulse2 { 0% { box-shadow: 0 0 0 0 #0aa5a080 } 100% { box-shadow: 0 0 0 9px #0aa5a000 } }
+.a-sheet { animation: sheet .28s cubic-bezier(.2,.8,.2,1) }
+.a-screen { animation: screen .22s ease-out }
+.a-drop { animation: drop .45s cubic-bezier(.2,.9,.25,1.1) }
+.a-fade { animation: fade .25s ease-out }
+.a-pulse { animation: pulse2 1.6s infinite }
+.arc { transition: stroke-dashoffset .7s cubic-bezier(.3,.7,.2,1) }
+.dual { position: relative; height: 28px }
+.dual input { position: absolute; inset: 0; width: 100%; height: 28px; appearance: none; background: none; pointer-events: none; margin: 0 }
+.dual input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--color-blue); box-shadow: 0 2px 6px #0b294233; cursor: grab }
+.dual input::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid var(--color-blue) }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important } }
